@@ -155,7 +155,7 @@ let box = [];
 async function mine() {
   modal('내 편지', '<p>편지를 가져오는 중이에요.</p>'); const n = orns(S.me).length;
   try { S.cfg = await DB.get('cfg') || {}; if (S.cfg.seal && S.me !== 'T') throw { denied: true }; box = arr(await DB.get('inbox/' + S.me)); }
-  catch (e) { if (!e.denied) return modal('내 편지', `<p>${NO}</p>`); return modal('내 편지', `<div class="seal">${orns(S.me).slice(0, 12).map(o => `<img alt="" src="${Pix.url(o)}">`).join('')}</div><p style="text-align:center">편지 ${n}통이 도착했어요.<br>선생님이 열어 주시면 읽을 수 있어요!</p>`); }
+  catch (e) { if (!e.denied) return modal('내 편지', `<p>${NO}</p>`); if (!S.cfg.seal || S.me === 'T') return modal('내 편지', '<p>비밀번호가 바뀌어 로그인이 풀렸어요. 처음 화면에서 다시 들어와 주세요.</p><div class="row"><button class="go" id="rl">다시 들어가기</button></div>'), on('rl', leave); return modal('내 편지', `<div class="seal">${orns(S.me).slice(0, 12).map(o => `<img alt="" src="${Pix.url(o)}">`).join('')}</div><p style="text-align:center">편지 ${n}통이 도착했어요.<br>선생님이 열어 주시면 읽을 수 있어요!</p>`); }
   box.length ? read(box.length - 1) : (modal('내 편지', '<p>아직 도착한 편지가 없어요. 친구에게 먼저 편지를 달아 볼까요?</p><div class="row"><button class="go" id="ff">친구 찾기</button></div>'), on('ff', find));
 }
 function read(i) {
