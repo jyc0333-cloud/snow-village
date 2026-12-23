@@ -316,7 +316,7 @@ const Village = (() => {
   /* ---------- 반 트리 배치 ---------- */
   function signTex(name) {
     const c = document.createElement('canvas'); c.width = 96; c.height = 32; const x = c.getContext('2d'); x.fillStyle = '#a87650'; x.fillRect(0, 0, 96, 32); x.fillStyle = '#94643f'; x.fillRect(0, 10, 96, 1); x.fillRect(0, 21, 96, 1);
-    x.fillStyle = '#fff6de'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'bold 22px Galmuri11, "Gowun Dodum", sans-serif'; x.fillText(name.slice(0, 6), 48, 17, 90); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.magFilter = T.NearestFilter; return t;
+    x.fillStyle = '#fff6de'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'bold 22px Galmuri11, "Gowun Dodum", sans-serif'; x.fillText(name.slice(0, 9), 48, 17, 90); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.magFilter = T.NearestFilter; return t;
   }
   let tGeo, sGeo, bGeo;
   function setClass(roster) {
