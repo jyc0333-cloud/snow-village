@@ -40,15 +40,15 @@ button:disabled{opacity:.5;cursor:default}
 #title h1{margin:0;font-size:clamp(32px,8.4vw,60px);line-height:1.15;color:#fff;text-shadow:0 3px 0 #2f6e9e,3px 0 0 #2f6e9e,-3px 0 0 #2f6e9e,0 -3px 0 #2f6e9e,0 8px 0 rgba(30,53,80,.25)}
 #title p{margin:14px auto 0;padding:4px 12px;width:fit-content;background:rgba(255,255,255,.88);border-radius:4px}
 #title .box{width:min(480px,100%);margin:0;padding:14px;background:rgba(255,255,255,.92);border:3px solid var(--line);border-radius:12px;box-shadow:0 6px 0 rgba(47,110,158,.35)}
-#title .in{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#title input{width:100%;height:44px;padding:0 8px;border:2px solid var(--line);border-radius:6px;font-size:16px;text-align:center;-webkit-user-select:text;user-select:text}
-#title .box p{font-size:14px;margin:10px 0;padding:0;width:auto;background:none;line-height:1.4}#title .box p.err{color:#b8402f}.box .row+.row{margin-top:8px}#tEnter{height:44px;color:var(--soft)}
+#title .in{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:6px}#title input{width:100%;height:44px;padding:0 4px;border:2px solid var(--line);border-radius:6px;font-size:16px;text-align:center;-webkit-user-select:text;user-select:text}
+#title .box p{font-size:14px;margin:10px 0;padding:0;width:auto;background:none;line-height:1.4}#title .box p.err{color:#b8402f}.box .row+.row{margin-top:8px}#tEnter{height:44px}
 </style>
 <section id="title">
  <header><h1>눈 내리는<br>편지 마을</h1><p>친구의 트리를 찾아가 편지를 달아 줘요</p></header>
- <form class="box" id="login" autocomplete="off"><div class="in"><input type="text" id="lSid" inputmode="numeric" maxlength="5" placeholder="학번 5자리" aria-label="학번 5자리"><input type="text" id="lName" maxlength="12" placeholder="이름" aria-label="이름"><input type="password" id="lPin" inputmode="numeric" maxlength="4" placeholder="숫자 4자리" aria-label="비밀번호 숫자 4자리" autocomplete="off"></div>
- <p class="tip" id="lTip">숫자 4자리는 처음 들어올 때 정하고, 다음부터 똑같이 넣어요</p><p class="err" id="lErr" role="alert" hidden></p>
- <div class="row"><button class="go" id="enter" type="submit">마을 걸어 다니기</button><button id="enterL" type="submit">간편하게 쓰기</button></div>
- <div class="row"><button type="button" id="tEnter">선생님</button></div></form>
+ <form class="box" id="login" autocomplete="off"><div class="in"><input type="text" id="lSid" inputmode="numeric" maxlength="5" placeholder="학번 5자리" aria-label="학번 5자리"><input type="text" id="lName" maxlength="12" placeholder="이름" aria-label="이름"><input type="password" id="lPin" inputmode="numeric" maxlength="4" placeholder="비밀번호 4자리" aria-label="비밀번호 숫자 4자리" autocomplete="off"></div>
+ <p class="tip" id="lTip">비밀번호 4자리는 처음 들어올 때 정하고, 다음부터 똑같이 넣어요</p><p class="err" id="lErr" role="alert" hidden></p>
+ <div class="row" id="sRow"><button class="go" id="enter" type="submit">마을 걸어 다니기</button><button id="enterL" type="submit">간편하게 쓰기</button></div>
+ <div class="row" id="tRow" hidden><button type="button" id="tEnter">교사용 화면 열기</button></div></form>
 </section>
 
 <style>
@@ -161,5 +161,5 @@ body.touch #acts{display:grid;grid-template-columns:76px 76px}
 
 <script src="three.min.js?v=1"></script>
 <script src="village.js?v=4"></script>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=7"></script>
 </body></html>
