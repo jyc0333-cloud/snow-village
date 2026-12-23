@@ -55,6 +55,7 @@ button:disabled{opacity:.5;cursor:default}
 .panel{position:fixed;z-index:5;background:#fff;border:3px solid var(--line);border-radius:12px;box-shadow:0 6px 0 rgba(47,110,158,.35);display:flex;flex-direction:column;max-height:calc(100dvh - 24px)}
 .panel h2{margin:0;font-size:20px;line-height:1.3}
 .panel .hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px 10px}
+#modal .hd h2{margin-right:auto}
 .panel .bd{padding:0 16px 18px;overflow:auto;overscroll-behavior:contain}
 .panel h3{font-size:15px;margin:14px 0 6px;color:var(--soft);font-weight:400}
 .panel input[type=text],.panel input[type=date],.panel input[type=password],.panel select,.panel textarea{width:100%;height:44px;padding:0 12px;border:2px solid var(--line);border-radius:6px;background:#fff;font-size:16px;-webkit-user-select:text;user-select:text}
@@ -72,7 +73,7 @@ button:disabled{opacity:.5;cursor:default}
 @media(max-width:760px){#dress{left:0;right:0;top:auto;bottom:0;transform:none;width:auto;border-radius:16px 16px 0 0;height:54dvh}}
 </style>
 <section id="dress" class="panel" hidden aria-label="캐릭터 꾸미기">
- <div class="hd"><h2>내 캐릭터 꾸미기</h2><button id="dRnd">아무거나</button><button class="go" id="dressOk">출발!</button></div>
+ <div class="hd"><button id="dBack">뒤로</button><h2>꾸미기</h2><button id="dRnd">아무거나</button><button class="go" id="dressOk">출발!</button></div>
  <div class="bd">
     <div id="dTabs" role="tablist"></div>
   <div class="pick" id="dOpts"></div><div class="pick col" id="dCol"></div>
@@ -103,7 +104,7 @@ body.touch #acts{display:grid;grid-template-columns:76px 76px}
 </style>
 <section id="hud" hidden>
  <div id="top"><div id="prog"><span id="progT"></span><u><i id="progB"></i></u></div>
- <nav id="nav"><button id="bFind">친구 찾기</button><button id="bMine">내 편지</button><button id="bMenu">메뉴</button></nav></div>
+ <nav id="nav"><button id="bFind">친구 찾기</button><button id="bMine">내 편지</button><button id="bLook">캐릭터</button><button id="bMenu">메뉴</button></nav></div>
  <div id="near" hidden><button class="go" id="nearB"></button></div>
  <div id="bar"><div id="keys"><span><kbd>방향키·WASD</kbd> 걷기</span><span><kbd>F</kbd> 편지</span><button id="kMore" aria-expanded="false" aria-label="다른 키 보기">▶</button><span class="x"><kbd>Shift</kbd> 달리기</span><span class="x"><kbd>Space</kbd> 점프</span><span class="x"><kbd>Q</kbd> 인사</span><span class="x"><kbd>E</kbd> 눈덩이</span><span class="x"><kbd>R</kbd> 댄스</span><span class="x"><kbd>드래그</kbd> 둘러보기</span></div>
  <div id="acts"><button id="aHi">인사</button><button id="aBall">눈덩이</button><button id="aDance">댄스</button><button id="aJump">점프</button></div></div>
@@ -156,9 +157,9 @@ body.touch #acts{display:grid;grid-template-columns:76px 76px}
 </style>
 <section id="lite" hidden><div class="wrap"><div class="top"><b id="lTop"></b><button id="lMenu">메뉴</button></div><div class="tabs" id="lTabs"><button data-t="f">친구 트리</button><button data-t="m">내 트리</button></div><div id="lBody"></div></div></section>
 <div id="veil" hidden></div>
-<section id="modal" class="panel" role="dialog" aria-modal="true" hidden><div class="hd"><h2 id="mT"></h2><button id="mX">닫기</button></div><div class="bd" id="mB"></div></section>
+<section id="modal" class="panel" role="dialog" aria-modal="true" hidden><div class="hd"><button id="mBack" hidden>뒤로</button><h2 id="mT"></h2><button id="mX">닫기</button></div><div class="bd" id="mB"></div></section>
 
 <script src="three.min.js?v=1"></script>
-<script src="village.js?v=2"></script>
-<script src="app.js?v=2"></script>
+<script src="village.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body></html>

@@ -7,6 +7,7 @@ const FB = { apiKey: 'AIzaSyDu0P-tYg3n9qoIHSnuy7PJ_Bed0EblHeU', authDomain: 'sno
 const LIVE = location.hostname.endsWith('.github.io'), LOCAL = location.hostname === 'localhost', NET = LIVE || LOCAL; // LOCAL: 규칙 시험용
 const K = o => Object.keys(o || {}), AN = K(V.ANIMALS), CO = K(V.COLORS), MAX = 280;
 const LOOK = ['animal', 'skin', 'hair', 'hairC', 'top', 'topC', 'bottom', 'botC', 'scarf', 'scarfC', 'hat', 'hatC', 'pet'];
+const bytes = t => [...t].reduce((n, c) => n + (c.charCodeAt(0) > 127 ? c.length * 2 : 1), 0); // 한글 2, 영어·숫자 1
 const wait = ms => new Promise(r => setTimeout(r, ms)), shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('snow-village|' + s)))].map(b => b.toString(16).padStart(2, '0')).join('');
 const N1 = '눈 별 달 솔 꽃 콩 봄 숲 밤 빵 귤 감 구름 초코 우유 딸기'.split(' '), N2 = '송이 님이 돌이 순이 냥이 멍이 토끼 빛나 콩이 나래 방울 뭉치 둥이 누리 마루'.split(' ');
@@ -56,7 +57,7 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 /* ---------- 공통 화면 ---------- */
 function toast(t) { $('toast').firstElementChild.textContent = t; $('toast').classList.add('on'); clearTimeout(timer); timer = setTimeout(() => $('toast').classList.remove('on'), 3600); }
 let back = null;
-function modal(title, html, wide) { if ($('modal').hidden) back = document.activeElement; V.stop(); $('toast').classList.remove('on'); $('mT').textContent = title; $('mB').innerHTML = html; $('mB').scrollTop = 0; $('modal').classList.toggle('wide', !!wide); $('modal').hidden = $('veil').hidden = false; $('mX').focus({ preventScroll: true }); }
+function modal(title, html, wide, prev) { $('mBack').hidden = !prev; $('mBack').onclick = prev || null; if ($('modal').hidden) back = document.activeElement; V.stop(); $('toast').classList.remove('on'); $('mT').textContent = title; $('mB').innerHTML = html; $('mB').scrollTop = 0; $('modal').classList.toggle('wide', !!wide); $('modal').hidden = $('veil').hidden = false; $('mX').focus({ preventScroll: true }); }
 function close() { $('modal').hidden = $('veil').hidden = true; back && back.blur && back.blur(); }
 const on = (id, f) => { const e = $(id); if (e) e.onclick = f; }, busy = async (b, f) => { if (b.disabled) return; b.disabled = true; try { await f(); } finally { b.disabled = false; } };
 $('mX').onclick = $('veil').onclick = close; addEventListener('keydown', e => { if (e.key === 'Escape' && !$('modal').hidden) close(); });
@@ -68,9 +69,9 @@ function use() { const t = V.near; if (!t || !$('modal').hidden) return; t.id ==
 const refresh = () => { if (gl) V.setLetters(orns); if (screen === 'lite') drawLite(); hud(); };
 function rebuild() { if (gl) { V.setClass(kids(town).map(person)); if (!NET) V.setNpcs(kids(town).filter(s => s !== S.me).filter((s, i) => i % 3 === 0).slice(0, 9).map(person)); else V.setNpcs([]); } Live.go(true); refresh(); }
 async function move(c, at) { if (c !== town) { town = c; await pull(); if (gl) V.home(); rebuild(); } if (at) { document.body.classList.contains('touch') ? V.visit(at) : V.goTo(at); } }
-function travel() {
-  if (!free()) { const L = left(); return modal('아직 갈 수 없어요', `<p style="margin-top:0">우리 반 친구에게 모두 편지를 쓰면 다른 반 마을 문이 열려요.<br>아직 ${L.length}명 남았어요.</p><div class="row"><button class="go" id="gf">남은 친구 보기</button></div>`), on('gf', () => find()); }
-  modal('마을 이동', `<p style="margin-top:0">어느 반 마을로 갈까요?</p><div class="menu" id="tv">${K(S.stu).sort().map(c => `<button data-id="${c}" ${c === town ? 'disabled' : ''}>${clsName(c)}${c === town ? ' · 여기' : ''}</button>`).join('')}</div>`);
+function travel(prev) { prev = typeof prev === 'function' ? prev : null;
+  if (!free()) { const L = left(); return modal('아직 갈 수 없어요', `<p style="margin-top:0">우리 반 친구에게 모두 편지를 쓰면 다른 반 마을 문이 열려요.<br>아직 ${L.length}명 남았어요.</p><div class="row"><button class="go" id="gf">남은 친구 보기</button></div>`, 0, prev), on('gf', () => find(() => travel(prev))); }
+  modal('마을 이동', `<p style="margin-top:0">어느 반 마을로 갈까요?</p><div class="menu" id="tv">${K(S.stu).sort().map(c => `<button data-id="${c}" ${c === town ? 'disabled' : ''}>${clsName(c)}${c === town ? ' · 여기' : ''}</button>`).join('')}</div>`, 0, prev);
   $('tv').onclick = async e => { const b = e.target.closest('button'); if (!b || b.disabled) return; try { await move(b.dataset.id); close(); toast(`${clsName(town)} 마을에 도착했어요`); } catch (x) { toast(NO); } };
 }
 
@@ -100,7 +101,7 @@ async function leave() { close(); mem('me', null); mem('tea', null); Live.stop()
 
 /* ---------- 캐릭터 ---------- */
 let edit = null, tabK = 0;
-function dress() { edit = person(S.me); V.setMe(edit); picks(); show('dress'); }
+let dressed = false; function dress() { dressed = screen === 'play'; edit = person(S.me); V.setMe(edit); picks(); show('dress'); }
 const face = o => { const u = V.portrait({ skin: 'a', hair: 'bob', hairC: 'brown', hat: 'none', scarfC: 'pink', ...o }); return u ? `<img alt="" src="${u}">` : ''; };
 const TABS = [['캐릭터', 'animal', 'ANIMALS', 'skin', 'SKINS'], ['머리', 'hair', 'HAIRS', 'hairC', 'HAIRC'], ['상의', 'top', 'TOPS', 'topC', 'COLORS'], ['하의', 'bottom', 'BOTTOMS', 'botC', 'COLORS'], ['모자', 'hat', 'HATS', 'hatC', 'COLORS'], ['목도리', 'scarf', 'SCARFS', 'scarfC', 'COLORS'], ['펫', 'pet', 'ANIMALS']];
 function picks() {
@@ -113,6 +114,7 @@ function picks() {
 $('dTabs').onclick = e => { const b = e.target.closest('button'); if (b) { tabK = +b.dataset.i; picks(); } };
 $('dress').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; const { k, v } = b.dataset; edit[k] = v; V.setMe(edit); picks(); V.act.jump(); const f = $('dress').querySelector(`[data-k="${k}"][data-v="${v}"]`); f && f.focus({ preventScroll: true }); });
 $('dRnd').onclick = () => { Object.assign(edit, autoLook(Math.random() * 1e6 | 0)); V.setMe(edit); picks(); V.act.jump(); };
+$('dBack').onclick = () => { if (!dressed) return leave(); V.setMe(person(S.me)); show('play'); };
 $('dressOk').onclick = e => busy(e.currentTarget, async () => { const o = {}; LOOK.forEach(k => o[k] = edit[k]); const l = JSON.stringify(o); try { await DB.patch({ [S.me === 'T' ? 'tlook' : `stu/${clsOf(S.me)}/${S.me}/l`]: l }); if (S.me === 'T') S.tlook = l; else S.stu[clsOf(S.me)][S.me].l = l; show('play'); first(); } catch (x) { toast(NO); } });
 let arrT = 0; function arrive() { // 체험판에서만: 친구가 내 트리에 편지를 달아 주는 모습
   clearTimeout(arrT); if (NET) return; arrT = setTimeout(async () => { if (screen !== 'play') return; const c = clsOf(S.me), f = kids(home()).find(s => s !== S.me && !((DB.tree.sent[s] || {})[S.me])); if (!f) return; const id = newId(); await DB.patch({ [`inbox/${S.me}/${id}`]: { f, o: 'heart', c, x: TEXTS[+f % TEXTS.length], t: Date.now() }, [`orn/${c}/${S.me}/${id}`]: 'heart', [`sent/${f}/${S.me}`]: 1 }); await pull(); refresh(); toast(`${nameOf(f)}님이 내 트리에 편지를 달았어요!`); }, 40000); }
@@ -128,19 +130,19 @@ let beat = 0; setInterval(async () => { if (!S.me || document.hidden || !['play'
 
 /* ---------- 편지 쓰기 ---------- */
 const BAD = /시[1!ㅣ]*발|씨[1!]*발|ㅅㅂ|ㅆㅂ|병신|ㅂㅅ|지랄|ㅈㄹ|존나|ㅈㄴ|개새|새끼|닥쳐|꺼져|찐따|죽어|느금|엠창|미친[놈년]/;
-function compose(id) {
+function compose(id, prev, said) { prev = typeof prev === 'function' ? prev : null;
   if (clsOf(id) !== home() && id !== 'T' && !free()) return travel(); const d = draft[id] = draft[id] || { orn: 'ball', text: '' };
   modal(`${who(id)}에게`, `<h3 style="margin-top:0">어떤 오너먼트를 달아 줄까요?</h3><div class="pick" id="orn">${Pix.ids.map(o => `<button type="button" data-o="${o}" aria-label="${Pix.NAMES[o]}" aria-pressed="${o === d.orn}"><img alt="" src="${Pix.url(o)}"></button>`).join('')}</div>
-  <div class="paper"><textarea id="txt" maxlength="${MAX}" aria-label="편지 내용" placeholder="고마웠던 일이나 응원하는 말을 써 주세요"></textarea><div class="ft"><span id="cnt"></span><span>${esc(nameOf(S.me))} 보냄</span></div></div><p class="err" id="err" role="alert"></p><div class="row"><button id="later">나중에 쓰기</button><button class="go" id="send">트리에 달기</button></div>`);
-  const t = $('txt'), c = () => { d.text = t.value; $('cnt').textContent = `${t.value.length}/${MAX}`; mem('draft', draft); }; t.value = d.text; t.oninput = c; c();
+  <div class="paper"><textarea id="txt" aria-label="편지 내용" placeholder="고마웠던 일이나 응원하는 말을 써 주세요"></textarea><div class="ft"><span id="cnt"></span><span>${esc(nameOf(S.me))} 보냄</span></div></div><p class="err" id="err" role="alert"></p><div class="row"><button id="more">달고 하나 더 쓰기</button><button class="go" id="send">트리에 달기</button></div>`, 0, prev); if (said) $('err').innerHTML = `<span style="color:#2c7a63">${esc(said)}</span>`;
+  const t = $('txt'), c = () => { d.text = t.value; const n = bytes(t.value); $('cnt').textContent = `${n}/${MAX}바이트`; $('cnt').style.color = n > MAX ? '#b8402f' : ''; mem('draft', draft); }; t.value = d.text; t.oninput = c; c();
   $('orn').onclick = e => { const b = e.target.closest('button'); if (!b) return; d.orn = b.dataset.o; $('orn').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
-  on('later', close); on('send', e => busy(e.currentTarget, async () => {
-    const x = t.value.trim().slice(0, MAX); if (x.length < 5) return $('err').textContent = '다섯 글자 이상 써 주세요.'; if (BAD.test(x.replace(/[\s.~!@^*_-]/g, ''))) return $('err').textContent = '친구가 속상할 수 있는 말이 있어요. 다른 말로 바꿔 주세요.';
+  const send = again => e => busy(e.currentTarget, async () => {
+    const x = t.value.trim(); if (bytes(x) > MAX) return $('err').textContent = `조금만 줄여 주세요. ${bytes(x) - MAX}바이트가 넘었어요. 나머지는 하나 더 쓰기로 이어 쓸 수 있어요.`; if (x.length < 5) return $('err').textContent = '다섯 글자 이상 써 주세요.'; if (BAD.test(x.replace(/[\s.~!@^*_-]/g, ''))) return $('err').textContent = '친구가 속상할 수 있는 말이 있어요. 다른 말로 바꿔 주세요.';
     $('err').textContent = ''; const k = newId(), cl = clsOf(id), i = orns(id).length, had = free();
     try { await DB.patch({ [`inbox/${id}/${k}`]: { f: S.me, o: d.orn, x, t: Date.now(), c: cl }, [`orn/${cl}/${id}/${k}`]: d.orn, [`sent/${S.me}/${id}`]: (S.sent[id] || 0) + 1 }); } catch (z) { return $('err').textContent = z.denied ? '편지를 보낼 수 없어요. 처음 화면에서 다시 들어와 주세요.' : NO; }
-    S.sent[id] = (S.sent[id] || 0) + 1; ((S.orn[cl] = S.orn[cl] || {})[id] = S.orn[cl][id] || {})[k] = d.orn; delete draft[id]; mem('draft', draft); close(); hud();
+    S.sent[id] = (S.sent[id] || 0) + 1; ((S.orn[cl] = S.orn[cl] || {})[id] = S.orn[cl][id] || {})[k] = d.orn; delete draft[id]; mem('draft', draft); hud(); if (again && (had || !free())) { refresh(); return compose(id, prev, `${nameOf(id)}의 트리에 달았어요. 하나 더 써 보세요!`); } close();
     const done = () => { refresh(); toast(`${nameOf(id)}의 트리에 편지를 달았어요!`); if (!had && free()) finished(); }; if (screen === 'play' && V.near && V.near.id === id) V.hang(id, d.orn, i, done); else done();
-  }));
+  }); $('more').onclick = send(true); $('send').onclick = send(false);
   if (!document.body.classList.contains('touch')) t.focus();
 }
 function finished() { setTimeout(() => { modal('우리 반 편지 완성!', `<div class="seal">${['star', 'gift', 'heart', 'bell', 'star'].map(o => `<img alt="" src="${Pix.url(o)}">`).join('')}</div><p style="text-align:center">우리 반 친구 모두에게 편지를 썼어요.<br>이제 다른 반 마을에도 갈 수 있어요!</p><div class="row"><button id="f1">우리 반에 있기</button><button class="go" id="f2">다른 반으로 가기</button></div>`); on('f1', close); on('f2', travel); if (screen === 'play') V.act.dance(); }, 900); }
@@ -157,18 +159,18 @@ async function mine() {
 function read(i) {
   const L = box; i = (i + L.length) % L.length; const l = L[i], o = Pix.ids.includes(l.o) ? l.o : 'ball';
   modal('내 편지', `<div class="letter" style="--c:${TOP[i % 5]}"><img alt="${Pix.NAMES[o]}" src="${Pix.url(o)}"><p>${esc(l.x)}</p><div class="fr">${esc(who(l.f))} 보냄</div></div><div class="row" style="margin-top:14px"><button id="pv">이전</button><span class="pos">${i + 1} / ${L.length}</span><button id="nx">다음</button></div><div class="row" style="margin-top:10px"><button id="rp">답장 쓰기</button><button class="go" id="pdf1">PDF로 저장</button></div>`);
-  on('pv', () => read(i - 1)); on('nx', () => read(i + 1)); on('pdf1', () => pdf([S.me], { [S.me]: L })); on('rp', () => compose(l.f));
+  on('pv', () => read(i - 1)); on('nx', () => read(i + 1)); on('pdf1', () => pdf([S.me], { [S.me]: L })); on('rp', () => compose(l.f, () => read(i)));
 }
-function find() { // 안 쓴 친구를 먼저, 열 때마다 새로 섞어서
-  const cs = K(S.stu).sort(), can = free(); modal('친구 찾기', `<div class="two"><select id="qc" aria-label="반">${(can ? cs : [home()]).map(c => `<option value="${c}" ${c === town ? 'selected' : ''}>${clsName(c)}</option>`).join('')}</select><input type="text" id="q" placeholder="이름 검색" aria-label="이름 검색"></div>${can ? '' : `<p class="nt">우리 반 친구 ${left().length}명에게 더 쓰면 다른 반도 갈 수 있어요.</p>`}<div class="list" id="fl"></div>`, 1);
+function find(prev) { prev = typeof prev === 'function' ? prev : null; // 안 쓴 친구를 먼저, 열 때마다 새로 섞어서
+  const cs = K(S.stu).sort(), can = free(); modal('친구 찾기', `<div class="two"><select id="qc" aria-label="반">${(can ? cs : [home()]).map(c => `<option value="${c}" ${c === town ? 'selected' : ''}>${clsName(c)}</option>`).join('')}</select><input type="text" id="q" placeholder="이름 검색" aria-label="이름 검색"></div>${can ? '' : `<p class="nt">우리 반 친구 ${left().length}명에게 더 쓰면 다른 반도 갈 수 있어요.</p>`}<div class="list" id="fl"></div>`, 1, prev);
   let L = []; const mix = () => { L = shuffle(['T', ...kids($('qc').value)].filter(s => s !== S.me)); draw(); }, card = p => `<button data-id="${p}">${face(person(p))}<span>${esc(nameOf(p))}</span></button>`, draw = () => { const q = $('q').value.trim(), A = L.filter(p => nameOf(p).includes(q)), a = A.filter(p => !wrote(p)), b = A.filter(wrote); $('fl').innerHTML = (a.length ? `<p class="sec">아직 안 쓴 친구 ${a.length}명</p>` + a.map(card).join('') : '') + (b.length ? `<p class="sec">편지를 쓴 친구 ${b.length}명</p>` + b.map(card).join('') : '') || '<p>찾는 이름이 없어요.</p>'; };
   $('q').oninput = draw; $('qc').onchange = mix; mix();
   $('fl').onclick = async e => { const b = e.target.closest('button'); if (!b) return; const id = b.dataset.id, c = $('qc').value; close(); if (screen === 'lite') { town = c; return visitLite(id); } try { await move(id === 'T' ? town : c, id); toast(document.body.classList.contains('touch') ? `${nameOf(id)}의 트리에 왔어요` : `${nameOf(id)}의 트리로 걸어가요`); } catch (x) { toast(NO); } };
 }
-function help() { const t = document.body.classList.contains('touch'); modal('마을 규칙', `<ol class="rules"><li>친구의 트리를 찾아가 오너먼트를 고르고 편지를 써요. ${MAX}자까지 쓸 수 있어요.</li><li>우리 반 친구 모두에게 쓰면 다른 반 마을에도 갈 수 있어요.</li><li>쓴 편지는 받은 친구와 선생님만 읽어요.</li><li>한 번 단 편지는 고칠 수 없어요. 친구가 읽고 웃을 수 있는 말만 써요.</li></ol><p class="nt">${t ? '왼쪽 조이스틱으로 걷고, 화면을 밀면 둘러봐요. 친구 찾기에서 이름을 누르면 그 트리 앞으로 바로 가요.' : '방향키나 WASD로 걷고, 트리 앞에서 F를 누르면 편지를 써요. 트리를 눌러도 그곳으로 걸어가요.'}</p><div class="row"><button class="go" id="ok">좋아요</button></div>`); on('ok', close); }
+function help(prev) { prev = typeof prev === 'function' ? prev : null; const t = document.body.classList.contains('touch'); modal('마을 규칙', `<ol class="rules"><li>친구의 트리를 찾아가 오너먼트를 고르고 편지를 써요. 한글로 ${MAX / 2}자쯤 쓸 수 있고, 한 친구에게 여러 개 달아도 돼요.</li><li>우리 반 친구 모두에게 쓰면 다른 반 마을에도 갈 수 있어요.</li><li>쓴 편지는 받은 친구와 선생님만 읽어요.</li><li>한 번 단 편지는 고칠 수 없어요. 친구가 읽고 웃을 수 있는 말만 써요.</li></ol><p class="nt">${t ? '왼쪽 조이스틱으로 걷고, 화면을 밀면 둘러봐요. 친구 찾기에서 이름을 누르면 그 트리 앞으로 바로 가요.' : '방향키나 WASD로 걷고, 트리 앞에서 F를 누르면 편지를 써요. 트리를 눌러도 그곳으로 걸어가요.'}</p><div class="row"><button class="go" id="ok">좋아요</button></div>`, 0, prev); on('ok', close); }
 function menu() {
-  const L = screen === 'lite'; modal('메뉴', `<div class="menu">${L ? '' : `<button id="m1">캐릭터 바꾸기</button><button id="m3">시간: ${V.TIMES[V.time].n}</button><button id="m4">도트 화면: ${V.pixel ? '켬' : '끔'}</button>`}<button id="m5">오르골: ${Music.on ? '켬' : '끔'}</button><button id="m2">마을 규칙</button><button id="m8">마을 이동</button>${gl ? `<button id="m9">${L ? '마을 걸어 다니기' : '간편하게 쓰기'}</button>` : ''}${S.me === 'T' ? '<button id="m6">선생님 화면</button>' : ''}<button id="m7">나가기</button></div><p class="nt">함께 쓰는 노트북이라면 끝나고 꼭 나가기를 눌러 주세요.</p>`);
-  on('m1', () => { close(); dress(); }); on('m2', help); on('m3', () => { const k = K(V.TIMES); V.setTime(k[(k.indexOf(V.time) + 1) % 3]); set.time = V.time; keep(); $('m3').textContent = '시간: ' + V.TIMES[V.time].n; }); on('m4', () => { V.pixel = !V.pixel; set.sharp = !V.pixel; keep(); $('m4').textContent = '도트 화면: ' + (V.pixel ? '켬' : '끔'); }); on('m5', () => { Music.toggle(); $('m5').textContent = '오르골: ' + (Music.on ? '켬' : '끔'); }); on('m8', travel); on('m6', () => teacher(0)); on('m7', leave);
+  const L = screen === 'lite'; modal('메뉴', `<div class="menu">${L ? '' : `<button id="m3">시간: ${V.TIMES[V.time].n}</button><button id="m4">도트 화면: ${V.pixel ? '켬' : '끔'}</button>`}<button id="m5">오르골: ${Music.on ? '켬' : '끔'}</button><button id="m2">마을 규칙</button><button id="m8">마을 이동</button>${gl ? `<button id="m9">${L ? '마을 걸어 다니기' : '간편하게 쓰기'}</button>` : ''}${S.me === 'T' ? '<button id="m6">선생님 화면</button>' : ''}<button id="m7">처음으로(나가기)</button></div><p class="nt">함께 쓰는 노트북이라면 끝나고 꼭 처음으로를 눌러 주세요.</p>`);
+  on('m2', () => help(menu)); on('m3', () => { const k = K(V.TIMES); V.setTime(k[(k.indexOf(V.time) + 1) % 3]); set.time = V.time; keep(); $('m3').textContent = '시간: ' + V.TIMES[V.time].n; }); on('m4', () => { V.pixel = !V.pixel; set.sharp = !V.pixel; keep(); $('m4').textContent = '도트 화면: ' + (V.pixel ? '켬' : '끔'); }); on('m5', () => { Music.toggle(); $('m5').textContent = '오르골: ' + (Music.on ? '켬' : '끔'); }); on('m8', () => travel(menu)); on('m6', () => teacher(0)); on('m7', leave);
   on('m9', () => { close(); lite = !L; mem('lite', lite); if (lite) { liteTab = 'f'; show('lite'); drawLite(); } else { V.setMe(person(S.me)); rebuild(); show('play'); } });
 }
 
@@ -218,7 +220,7 @@ async function teacher(tab = 0) {
     $('tl').onclick = e => { const b = e.target.closest('button'); if (!b) return; busy(b, async () => { const l = L.find(x => x.id === b.dataset.id), v = { f: l.f, o: l.o, x: l.x, t: l.t, c: l.c }, c = clsOf(l.to); try { await DB.patch(l.hid ? { [`hid/${l.to}/${l.id}`]: null, [`inbox/${l.to}/${l.id}`]: v, [`orn/${c}/${l.to}/${l.id}`]: l.o } : { [`inbox/${l.to}/${l.id}`]: null, [`orn/${c}/${l.to}/${l.id}`]: null, [`hid/${l.to}/${l.id}`]: v }); l.hid = !l.hid; r(); } catch (x) { toast(NO); } }); }; }
   if (tab === 3) { flip('se', 'seal'); on('tp', e => busy(e.currentTarget, async () => { const c = $('tk').value, say = t => $('pp') && ($('pp').textContent = t); say('편지를 가져오는 중이에요.'); try { const a = await DB.get('inbox') || {}, b = {}; kids(c).forEach(s => b[s] = arr(a[s])); await pdf(kids(c), b, say, clsName(c)); } catch (x) { say(NO); } })); on('npb', e => busy(e.currentTarget, async () => { const p = $('np').value.trim(); if (p.length < 4) return $('npt').textContent = '4자 이상으로 넣어 주세요.'; try { if (NET) { const k = await sha(p); await DB.patch({ tcode: k, ['tmem/' + DB.uid]: k }); } $('np').value = ''; $('npt').textContent = NET ? '바꿨어요. 다음부터 새 비밀번호로 들어와 주세요.' : '체험판에서는 비밀번호를 쓰지 않아요.'; } catch (x) { $('npt').textContent = NO; } })); }
 }
-function manage(s) { modal(`${who(s)}`, `<p style="margin-top:0">학생이 숫자 4자리를 잊었다면 초기화해 주세요. 다음에 들어올 때 새로 정해요.</p><div class="row"><button id="g1">숫자 초기화</button><button id="g2">명단에서 빼기</button></div><p class="nt" id="gt" role="status"></p><div class="row"><button class="go" id="g3">현황으로</button></div>`); on('g1', async () => { try { await DB.patch({ ['pin/' + s]: null }); $('gt').textContent = '초기화했어요.'; } catch (e) { $('gt').textContent = NO; } }); let sure = 0; on('g2', async () => { if (!sure++) return $('gt').textContent = '트리와 받은 편지가 모두 지워지고 되돌릴 수 없어요. 한 번 더 누르면 뺄게요.'; try { const c = clsOf(s); await DB.patch({ [`stu/${c}/${s}`]: null, ['pin/' + s]: null, ['inbox/' + s]: null, [`orn/${c}/${s}`]: null }); teacher(0); } catch (e) { $('gt').textContent = NO; } }); on('g3', () => teacher(0)); }
+function manage(s) { modal(`${who(s)}`, `<p style="margin-top:0">학생이 숫자 4자리를 잊었다면 초기화해 주세요. 다음에 들어올 때 새로 정해요.</p><div class="row"><button id="g1">숫자 초기화</button><button id="g2">명단에서 빼기</button></div><p class="nt" id="gt" role="status"></p><div class="row"><button class="go" id="g3">현황으로</button></div>`, 0, () => teacher(0)); on('g1', async () => { try { await DB.patch({ ['pin/' + s]: null }); $('gt').textContent = '초기화했어요.'; } catch (e) { $('gt').textContent = NO; } }); let sure = 0; on('g2', async () => { if (!sure++) return $('gt').textContent = '트리와 받은 편지가 모두 지워지고 되돌릴 수 없어요. 한 번 더 누르면 뺄게요.'; try { const c = clsOf(s); await DB.patch({ [`stu/${c}/${s}`]: null, ['pin/' + s]: null, ['inbox/' + s]: null, [`orn/${c}/${s}`]: null }); teacher(0); } catch (e) { $('gt').textContent = NO; } }); on('g3', () => teacher(0)); }
 
 /* ---------- PDF (페이지를 그림으로 그려 담는다) ---------- */
 function wrap(x, t, w) { const out = []; for (const para of t.split('\n')) { let s = ''; for (const c of para) { if (x.measureText(s + c).width > w && s) { const k = s.lastIndexOf(' '); if (k > s.length * .5 && c !== ' ') { out.push(s.slice(0, k)); s = s.slice(k + 1) + c; } else { out.push(s); s = c.trim(); } } else s += c; } out.push(s); } return out; }
@@ -260,7 +262,7 @@ if (matchMedia('(pointer:coarse)').matches) document.body.classList.add('touch')
 if (LIVE) { addEventListener('contextmenu', e => { if (!/INPUT|TEXTAREA/.test(e.target.tagName)) e.preventDefault(); }); addEventListener('keydown', e => { const k = e.code; if (k === 'F12' || (e.ctrlKey || e.metaKey) && (e.shiftKey || e.altKey) && ['KeyI', 'KeyJ', 'KeyC', 'KeyK'].includes(k) || (e.ctrlKey || e.metaKey) && ['KeyU', 'KeyS'].includes(k)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true); }
 
 /* ---------- 시작 ---------- */
-$('bFind').onclick = find; $('bMine').onclick = mine; $('bMenu').onclick = menu; $('nearB').onclick = use;
+$('bFind').onclick = find; $('bMine').onclick = mine; $('bMenu').onclick = menu; $('bLook').onclick = dress; $('nearB').onclick = use;
 for (const [b, a] of [['aJump', 'jump'], ['aHi', 'hi'], ['aBall', 'ball'], ['aDance', 'dance']]) $(b).onclick = e => { V.act[a](); e.currentTarget.blur(); };
 $('kMore').onclick = e => { const v = $('keys').classList.toggle('on'); e.currentTarget.setAttribute('aria-expanded', v); set.keys = v; keep(); e.currentTarget.blur(); }; if (set.keys) $('kMore').click();
 let gl = true; try { V.init($('cv'), $('labels'), { near, use, busy: () => !$('modal').hidden, act: a => Live.send(a), demo: () => !NET }); } catch (e) { gl = false; $('enter').hidden = true; $('enterL').classList.add('go'); }
