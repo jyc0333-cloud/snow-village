@@ -278,6 +278,7 @@ if (LOCAL) window.__t = { DB, Live, S };
   else if (gl) { V.setClass([]); V.setLetters(() => []); }
   document.fonts.load('bold 22px Galmuri11', '선생님마을이동').catch(() => {}).then(() => { if (screen === 'title' && gl) { V.setClass(kids(town).map(person)); V.setLetters(orns); } });
   if (NET) boot().catch(() => {});
+  if (location.hash === '#teacher' && !mem('me')) $('tEnter').click();
   const id = mem('me'); if (id) try { await boot(); S.tea = !!mem('tea'); lite = !!mem('lite') || !gl; await enter(id, { town: mem('town'), pos: mem('pos') }); } catch (e) { mem('me', null); S.me = null; show('title'); }
 })();
 addEventListener('pagehide', () => { if (S.me && screen === 'play') { mem('town', town); mem('pos', V.pos()); } });
