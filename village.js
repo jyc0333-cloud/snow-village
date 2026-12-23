@@ -183,7 +183,7 @@ const Village = (() => {
     if (c.wave > 0) { c.wave -= dt; c.aR.rotation.set(0, 0, -2.5 + $.sin(c.wave * 14) * .4); }
     c.vy -= 22 * dt; c.y += c.vy * dt; if (c.y <= 0) { if (c.vy < -3) c.sq = .22; c.y = 0; c.vy = 0; }
     if (c.y > 0) { c.aL.rotation.z = 1.5; c.aR.rotation.z = -1.5; }
-    const dn = c.dance > 0 && speed < .5; if (c.dance > 0) { c.dance -= dt; if (speed >= .5) c.dance = 0; }
+    const dn = c.dance > 0 && speed < .5; if (c.dance > 0) { c.dance -= dt; if (speed >= .5 && !c.rem) c.dance = 0; }
     c.sq *= $.exp(-9 * dt);
     const b = $.abs($.cos(c.ph)) * .07 * w + (1 - w) * (.5 + s * .5) * .015;
     c.body.position.y = b; c.body.rotation.z = s * .05 * w; c.body.rotation.x = .1 * w; c.body.scale.set(1 + c.sq * .7, 1 - c.sq, 1 + c.sq * .7);

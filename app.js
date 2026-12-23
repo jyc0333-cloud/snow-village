@@ -119,11 +119,12 @@ let arrT = 0; function arrive() { // 체험판에서만: 친구가 내 트리에
 
 /* ---------- 함께 접속한 친구 ---------- */
 const Live = { ref: null, key: '', last: '', k: 0, a: '', t: 0,
-  go(force) { if (!NET || LOCAL || !DB.rt) return; const want = screen === 'play' && S.me ? town : ''; if (want === this.key && !force) return; this.stop(); if (!want) return; this.key = want; try { DB.rt.goOnline(); const r = this.ref = DB.rt.ref('pos/' + want), my = r.child(DB.uid); my.onDisconnect().remove(); const f = s => { if (s.key !== DB.uid) this.put(s.key, s.val()); }; r.on('child_added', f); r.on('child_changed', f); r.on('child_removed', s => V.remote(s.key, null)); this.last = ''; this.t = setInterval(() => this.send(), 700); } catch (e) {} },
-  put(uid, v) { const p = String(v).split('|'), sid = p[0]; if (sid === S.me || sid !== 'T' && !(S.stu[clsOf(sid)] || {})[sid]) return; const o = person(sid); V.remote(uid, { sid, name: o.name, look: o, key: sid + LOOK.map(k => o[k]).join(), x: +p[1] || 0, z: +p[2] || 0, r: +p[3] || 0, a: p[4], k: p[5] }); },
+  go(force) { if (!DB.rt) return; const want = screen === 'play' && S.me ? town : ''; if (want === this.key && !force) return; this.stop(); if (!want) return; this.key = want; try { DB.rt.goOnline(); const r = this.ref = DB.rt.ref('pos/' + want), my = r.child(DB.uid); my.onDisconnect().remove(); const f = s => { if (s.key !== DB.uid) this.put(s.key, s.val()); }; r.on('child_added', f); r.on('child_changed', f); r.on('child_removed', s => { delete this.v[s.key]; V.remote(s.key, null); }); this.last = ''; this.t = setInterval(() => this.send(), 700); } catch (e) {} },
+  v: {}, again() { for (const u in this.v) this.put(u, this.v[u]); },
+  put(uid, v) { this.v[uid] = v; const p = String(v).split('|'), sid = p[0]; if (sid === S.me || sid !== 'T' && !(S.stu[clsOf(sid)] || {})[sid]) return; const o = person(sid); V.remote(uid, { sid, name: o.name, look: o, key: sid + LOOK.map(k => o[k]).join(), x: +p[1] || 0, z: +p[2] || 0, r: +p[3] || 0, a: p[4], k: p[5] }); },
   send(a) { if (!this.ref) return; if (a) { this.a = a; this.k = (this.k + 1) % 100; } const s = V.state(); if (!s) return; const v = [S.me, s[0].toFixed(1), s[1].toFixed(1), (s[2] % 6.283).toFixed(1), this.a, this.k].join('|'); if (v !== this.last) { this.last = v; this.ref.child(DB.uid).set(v).catch(() => {}); } },
-  stop() { clearInterval(this.t); if (this.ref) { this.ref.off(); this.ref.child(DB.uid).remove().catch(() => {}); this.ref = null; DB.rt.goOffline(); } this.key = ''; } };
-let beat = 0; setInterval(async () => { if (!S.me || document.hidden || !['play', 'lite'].includes(screen) || !NET) return; try { const n = orns(S.me).length, ch = await pull(++beat % 3 === 0); if (ch === 'town') rebuild(); else if (ch) refresh(); if (orns(S.me).length > n) toast('내 트리에 새 편지가 달렸어요!'); } catch (e) {} }, 25000);
+  stop() { clearInterval(this.t); for (const u in this.v) V.remote(u, null); this.v = {}; if (this.ref) { this.ref.off(); this.ref.child(DB.uid).remove().catch(() => {}); this.ref = null; DB.rt.goOffline(); } this.key = ''; } };
+let beat = 0; setInterval(async () => { if (!S.me || document.hidden || !['play', 'lite'].includes(screen) || !NET) return; try { const n = orns(S.me).length, ch = await pull(++beat % 3 === 0); if (ch === 'town') rebuild(); else if (ch) { refresh(); Live.again(); } if (orns(S.me).length > n) toast('내 트리에 새 편지가 달렸어요!'); } catch (e) {} }, 25000);
 
 /* ---------- 편지 쓰기 ---------- */
 const BAD = /시[1!ㅣ]*발|씨[1!]*발|ㅅㅂ|ㅆㅂ|병신|ㅂㅅ|지랄|ㅈㄹ|존나|ㅈㄴ|개새|새끼|닥쳐|꺼져|찐따|죽어|느금|엠창|미친[놈년]/;
@@ -265,6 +266,7 @@ $('kMore').onclick = e => { const v = $('keys').classList.toggle('on'); e.curren
 let gl = true; try { V.init($('cv'), $('labels'), { near, use, busy: () => !$('modal').hidden, act: a => Live.send(a), demo: () => !NET }); } catch (e) { gl = false; $('enter').hidden = true; $('enterL').classList.add('go'); }
 if (gl) { if (set.time) V.setTime(set.time); if (set.sharp) V.pixel = false; }
 draft = mem('draft') || {};
+if (LOCAL) window.__t = { DB, Live, S };
 (async () => {
   if (!NET) { await boot(); S.stu = DB.tree.stu; S.orn = DB.tree.orn; town = '201'; if (gl) { V.setClass(kids(town).map(person)); V.setLetters(orns); } $('lSid').value = '20101'; $('lName').value = nameOf('20101'); $('lPin').value = '0000'; $('lTip').textContent = '체험판이에요. 예시 학생으로 그대로 들어가 보세요'; }
   else if (gl) { V.setClass([]); V.setLetters(() => []); }
